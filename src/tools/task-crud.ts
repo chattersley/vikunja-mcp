@@ -18,6 +18,7 @@ import type { CreateTaskArgs, UpdateTaskArgs, DeleteTaskArgs, GetTaskArgs } from
 import { TaskFilteringOrchestrator } from './tasks/filtering/index';
 import { createAuthRequiredError, handleFetchError } from '../utils/error-handler';
 import { createSuccessResponse, formatMcpResponse } from '../utils/simple-response';
+import { adaptTaskListForRead, type TextFormat } from '../transforms/markdown-adapter';
 
 /**
  * Get session-scoped storage instance
@@ -51,7 +52,9 @@ async function listTasks(
       }
     }
 
-    const tasks = filteringResult.tasks || [];
+    const rawTasks = filteringResult.tasks || [];
+    const textFormat: TextFormat = (args as { textFormat?: TextFormat }).textFormat ?? 'markdown';
+    const tasks = adaptTaskListForRead(rawTasks, textFormat);
     const metadata = filteringResult.metadata || {};
 
     // Type the filtering metadata properly
@@ -127,6 +130,8 @@ export function registerTaskCrudTool(
       done: z.boolean().optional(),
       // Session ID for AORP response tracking
       sessionId: z.string().optional(),
+      // Text format for description: 'markdown' (default) or 'html'
+      textFormat: z.enum(['markdown', 'html']).optional(),
     },
     async (args) => {
       try {

@@ -35,7 +35,7 @@ describe('Comment operations', () => {
       });
 
       expect(mockClient.tasks.createTaskComment).toHaveBeenCalledWith(123, {
-        comment: 'Test comment',
+        comment: '<p>Test comment</p>',
         task_id: 123,
       });
 

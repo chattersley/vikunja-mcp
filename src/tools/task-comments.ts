@@ -31,6 +31,8 @@ export function registerTaskCommentsTool(
       id: z.number(),
       comment: z.string(),
       commentId: z.number().optional(),
+      // Text format for comment body: 'markdown' (default) or 'html'
+      textFormat: z.enum(['markdown', 'html']).optional(),
     },
     async (args) => {
       try {

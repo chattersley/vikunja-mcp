@@ -214,11 +214,12 @@ describe('Tasks CRUD - Edge Cases and Defensive Programming', () => {
         done: false, // Same value
       });
 
-      // Should still call updateTask but with no affected fields
+      // Should still call updateTask but with no affected fields.
+      // Description is sent as HTML because the default textFormat is 'markdown'.
       expect(mockClient.tasks.updateTask).toHaveBeenCalledWith(1, {
         ...mockTask,
         title: 'Original Title',
-        description: 'Original Description',
+        description: '<p>Original Description</p>',
         priority: 1,
         done: false,
       });

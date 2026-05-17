@@ -7,6 +7,12 @@ import { MCPError, ErrorCode } from '../../../types';
 import { CommentOperationsService } from './CommentOperationsService';
 import { commentValidationService } from './CommentValidationService';
 import { commentResponseFormatter } from './CommentResponseFormatter';
+import {
+  adaptCommentForRead,
+  adaptCommentListForRead,
+  type TextFormat,
+} from '../../../transforms/markdown-adapter';
+import { markdownToHtml } from '../../../transforms/markdown';
 
 /**
  * Add a comment to a task or list task comments
@@ -14,13 +20,16 @@ import { commentResponseFormatter } from './CommentResponseFormatter';
 export async function handleComment(args: {
   id?: number;
   comment?: string;
+  textFormat?: TextFormat | undefined;
 }): Promise<{ content: Array<{ type: 'text'; text: string }> }> {
   try {
     const { taskId, commentText } = commentValidationService.validateCommentInput(args);
+    const textFormat: TextFormat = args.textFormat ?? 'markdown';
 
     // If no comment text provided, list comments
     if (!commentValidationService.shouldCreateComment(commentText)) {
-      const comments = await CommentOperationsService.fetchTaskComments(taskId);
+      const rawComments = await CommentOperationsService.fetchTaskComments(taskId);
+      const comments = adaptCommentListForRead(rawComments, textFormat);
 
       // Format and return response
       const response = commentResponseFormatter.formatListCommentsResponse(comments);
@@ -31,7 +40,9 @@ export async function handleComment(args: {
     if (!commentText) {
       throw new MCPError(ErrorCode.VALIDATION_ERROR, 'Comment text is required for comment creation');
     }
-    const newComment = await CommentOperationsService.createComment(taskId, commentText);
+    const payload = textFormat === 'markdown' ? markdownToHtml(commentText) : commentText;
+    const created = await CommentOperationsService.createComment(taskId, payload);
+    const newComment = adaptCommentForRead(created, textFormat);
 
     // Format and return response
     const response = commentResponseFormatter.formatCreateCommentResponse(newComment);
@@ -61,11 +72,13 @@ export function removeComment(): Promise<{ content: Array<{ type: 'text'; text: 
  */
 export async function listComments(args: {
   id?: number;
+  textFormat?: TextFormat;
 }): Promise<{ content: Array<{ type: 'text'; text: string }> }> {
   try {
     const { taskId } = commentValidationService.validateListInput(args);
 
-    const comments = await CommentOperationsService.fetchTaskComments(taskId);
+    const rawComments = await CommentOperationsService.fetchTaskComments(taskId);
+    const comments = adaptCommentListForRead(rawComments, args.textFormat ?? 'markdown');
 
     // Format and return response
     const response = commentResponseFormatter.formatListCommentsResponse(comments);

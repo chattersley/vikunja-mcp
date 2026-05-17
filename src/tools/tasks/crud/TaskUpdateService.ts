@@ -13,6 +13,8 @@ import { transformApiError, handleFetchError, handleStatusCodeError } from '../.
 import { AUTH_ERROR_MESSAGES } from '../constants';
 import { createTaskResponse } from './TaskResponseFormatter';
 import { formatAorpAsMarkdown } from '../../../utils/response-factory';
+import { adaptTaskForRead, type TextFormat } from '../../../transforms/markdown-adapter';
+import { markdownToHtml } from '../../../transforms/markdown';
 
 export interface UpdateTaskArgs {
   id?: number;
@@ -27,6 +29,7 @@ export interface UpdateTaskArgs {
   repeatMode?: 'day' | 'week' | 'month' | 'year';
   // Session ID for AORP response tracking
   sessionId?: string;
+  textFormat?: TextFormat;
 }
 
 /**
@@ -54,12 +57,17 @@ export async function updateTask(args: UpdateTaskArgs): Promise<{ content: Array
     }
 
     const client = await getClientFromContext();
+    const textFormat: TextFormat = args.textFormat ?? 'markdown';
 
     // Analyze current state and track changes
     const updateState = await analyzeUpdateState(client, args.id, args);
 
-    // Build and apply the update
-    const updateData = buildUpdateData(updateState.currentTask, args);
+    // Build and apply the update; convert description to HTML when caller speaks Markdown
+    const argsForUpdate: UpdateTaskArgs =
+      textFormat === 'markdown' && args.description !== undefined
+        ? { ...args, description: markdownToHtml(args.description) }
+        : args;
+    const updateData = buildUpdateData(updateState.currentTask, argsForUpdate);
     await client.tasks.updateTask(args.id, updateData);
 
     // Update labels if provided
@@ -73,7 +81,8 @@ export async function updateTask(args: UpdateTaskArgs): Promise<{ content: Array
     }
 
     // Fetch the complete updated task
-    const completeTask = await client.tasks.getTask(args.id);
+    const completeRaw = await client.tasks.getTask(args.id);
+    const completeTask = adaptTaskForRead(completeRaw, textFormat);
 
     const response = createTaskResponse(
       'update-task',

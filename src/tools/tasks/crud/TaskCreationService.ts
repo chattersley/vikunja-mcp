@@ -15,6 +15,8 @@ import { AUTH_ERROR_MESSAGES } from '../constants';
 import { validateDateString, validateId, convertRepeatConfiguration } from '../validation';
 import { createTaskResponse } from './TaskResponseFormatter';
 import { formatAorpAsMarkdown } from '../../../utils/response-factory';
+import { adaptTaskForRead, type TextFormat } from '../../../transforms/markdown-adapter';
+import { markdownToHtml } from '../../../transforms/markdown';
 
 export interface CreateTaskArgs {
   projectId?: number;
@@ -28,6 +30,7 @@ export interface CreateTaskArgs {
   repeatMode?: 'day' | 'week' | 'month' | 'year';
   // Session ID for AORP response tracking
   sessionId?: string;
+  textFormat?: TextFormat;
 }
 
 /**
@@ -78,7 +81,11 @@ export async function createTask(args: CreateTaskArgs): Promise<{ content: Array
     };
 
     // Add optional fields with sanitized values
-    if (sanitizedDescription !== undefined) newTask.description = sanitizedDescription;
+    const textFormat: TextFormat = args.textFormat ?? 'markdown';
+    if (sanitizedDescription !== undefined) {
+      newTask.description =
+        textFormat === 'markdown' ? markdownToHtml(sanitizedDescription) : sanitizedDescription;
+    }
     if (args.dueDate !== undefined) newTask.due_date = args.dueDate;
     if (args.priority !== undefined) newTask.priority = args.priority;
 
@@ -122,7 +129,8 @@ export async function createTask(args: CreateTaskArgs): Promise<{ content: Array
     }
 
     // Fetch the complete task with labels and assignees
-    const completeTask = createdTask.id ? await client.tasks.getTask(createdTask.id) : createdTask;
+    const completeRaw = createdTask.id ? await client.tasks.getTask(createdTask.id) : createdTask;
+    const completeTask = adaptTaskForRead(completeRaw, textFormat);
 
     const response = createTaskResponse(
       'create-task',

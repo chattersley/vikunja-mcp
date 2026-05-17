@@ -727,7 +727,7 @@ describe('Tasks Tool', () => {
       expect(mockClient.tasks.updateTask).toHaveBeenCalledWith(1, {
         ...mockTask,
         title: 'Updated Title',
-        description: 'Updated Description',
+        description: '<p>Updated Description</p>',
         due_date: '2025-01-01T00:00:00Z',
         priority: 3,
         done: true,
@@ -1317,7 +1317,7 @@ describe('Tasks Tool', () => {
 
       expect(mockClient.tasks.createTaskComment).toHaveBeenCalledWith(1, {
         task_id: 1,
-        comment: 'New comment',
+        comment: '<p>New comment</p>',
       });
 
       const markdown = result.content[0].text;

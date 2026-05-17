@@ -12,8 +12,8 @@
 
 import { marked } from 'marked';
 import TurndownService from 'turndown';
-// @ts-expect-error - no published types for this plugin
-import { gfm } from '@joplin/turndown-plugin-gfm';
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { gfm } = require('@joplin/turndown-plugin-gfm') as { gfm: TurndownService.Plugin };
 
 const turndown = new TurndownService({
   headingStyle: 'atx',
@@ -38,14 +38,14 @@ export function looksLikeHtml(value: string): boolean {
 }
 
 export function htmlToMarkdown(value: string | null | undefined): string {
-  if (value == null || value === '') return '';
+  if (value === null || value === undefined || value === '') return '';
   if (!looksLikeHtml(value)) return value;
   return turndown.turndown(value).trim();
 }
 
 export function markdownToHtml(value: string | null | undefined): string {
-  if (value == null || value === '') return '';
+  if (value === null || value === undefined || value === '') return '';
   if (looksLikeHtml(value)) return value;
-  const html = marked.parse(value, { async: false }) as string;
+  const html = marked.parse(value, { async: false });
   return html.trim();
 }

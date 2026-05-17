@@ -7,10 +7,12 @@ import { MCPError, ErrorCode, getClientFromContext, transformApiError, handleFet
 import { validateId } from '../validation';
 import { createTaskResponse } from './TaskResponseFormatter';
 import { formatAorpAsMarkdown } from '../../../utils/response-factory';
+import { adaptTaskForRead, type TextFormat } from '../../../transforms/markdown-adapter';
 
 export interface GetTaskArgs {
   id?: number;
   sessionId?: string;
+  textFormat?: TextFormat;
 }
 
 /**
@@ -24,7 +26,8 @@ export async function getTask(args: GetTaskArgs): Promise<{ content: Array<{ typ
     validateId(args.id, 'id');
 
     const client = await getClientFromContext();
-    const task = await client.tasks.getTask(args.id);
+    const rawTask = await client.tasks.getTask(args.id);
+    const task = adaptTaskForRead(rawTask, args.textFormat ?? 'markdown');
 
     const response = createTaskResponse(
       'get-task',
