@@ -450,4 +450,56 @@ describe('AuthManager', () => {
       });
     });
   });
+
+  describe('server capabilities', () => {
+    let mod: typeof import('../../src/client/ServerCapabilities');
+
+    beforeEach(() => {
+      mod = jest.requireActual('../../src/client/ServerCapabilities');
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('throws AUTH_REQUIRED if probing without session', async () => {
+      await expect(authManager.ensureServerCapabilities()).rejects.toBeInstanceOf(MCPError);
+    });
+
+    it('probes once and caches the result', async () => {
+      authManager.connect('https://vikunja.test', 'tk_abc');
+      const spy = jest
+        .spyOn(mod, 'probeServerCapabilities')
+        .mockResolvedValue({ markdownFormat: true, version: '99.0.0', probedAt: new Date() });
+
+      const first = await authManager.ensureServerCapabilities();
+      const second = await authManager.ensureServerCapabilities();
+      expect(first).toBe(second);
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+
+    it('getServerCapabilities returns undefined before probe', () => {
+      authManager.connect('https://vikunja.test', 'tk_abc');
+      expect(authManager.getServerCapabilities()).toBeUndefined();
+    });
+
+    it('getServerCapabilities returns cached probe result', async () => {
+      authManager.connect('https://vikunja.test', 'tk_abc');
+      jest
+        .spyOn(mod, 'probeServerCapabilities')
+        .mockResolvedValue({ markdownFormat: false, probedAt: new Date() });
+      await authManager.ensureServerCapabilities();
+      expect(authManager.getServerCapabilities()?.markdownFormat).toBe(false);
+    });
+
+    it('disconnect clears cached capabilities', async () => {
+      authManager.connect('https://vikunja.test', 'tk_abc');
+      jest
+        .spyOn(mod, 'probeServerCapabilities')
+        .mockResolvedValue({ markdownFormat: true, probedAt: new Date() });
+      await authManager.ensureServerCapabilities();
+      authManager.disconnect();
+      expect(authManager.getServerCapabilities()).toBeUndefined();
+    });
+  });
 });

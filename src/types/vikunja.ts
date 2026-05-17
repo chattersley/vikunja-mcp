@@ -24,6 +24,11 @@ export interface AuthSession {
   tokenExpiry?: Date;
   userId?: string;
   authType: 'api-token' | 'jwt';
+  serverCapabilities?: {
+    markdownFormat: boolean;
+    version?: string;
+    probedAt: Date;
+  };
 }
 
 // Common Types

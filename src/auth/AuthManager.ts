@@ -6,6 +6,10 @@
 import type { AuthSession } from '../types';
 import { MCPError, ErrorCode } from '../types';
 import { logger } from '../utils/logger';
+import {
+  probeServerCapabilities,
+  type ServerCapabilities,
+} from '../client/ServerCapabilities';
 
 export class AuthManager {
   private session: AuthSession | null = null;
@@ -109,6 +113,30 @@ export class AuthManager {
    */
   saveSession(session: AuthSession): void {
     this.session = session;
+  }
+
+  /**
+   * Probe and cache server capabilities (e.g. ?format=markdown support).
+   * Idempotent: subsequent calls return the cached result.
+   */
+  async ensureServerCapabilities(): Promise<ServerCapabilities> {
+    if (!this.session) {
+      throw new MCPError(
+        ErrorCode.AUTH_REQUIRED,
+        'Authentication required. Please use vikunja_auth.connect first.',
+      );
+    }
+    if (this.session.serverCapabilities) return this.session.serverCapabilities;
+    const caps = await probeServerCapabilities(this.session.apiUrl, this.session.apiToken);
+    this.session.serverCapabilities = caps;
+    return caps;
+  }
+
+  /**
+   * Get cached server capabilities if probed; undefined otherwise.
+   */
+  getServerCapabilities(): ServerCapabilities | undefined {
+    return this.session?.serverCapabilities;
   }
 
   // ==========================================
