@@ -16,6 +16,9 @@ dist/
 .claude/
 CLAUDE.local.md
 
+# Local planning docs (not checked in)
+plans/
+
 # OS
 .DS_Store
 Thumbs.db
