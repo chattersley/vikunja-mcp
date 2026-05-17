@@ -181,8 +181,27 @@ The Vikunja API supports SQL-like filter syntax as documented. Filters should be
 - No conversion or preprocessing is performed on filter strings
 - The API handles all filter parsing and validation
 
+### Markdown Round-Trip for Descriptions and Comments
+
+Vikunja stores `task.description` and `taskComment.comment` as HTML. Agents are easier to drive when text comes in and out as Markdown, so this MCP server converts both directions at the service boundary.
+
+**Default behaviour:**
+- Reads (`vikunja_task_crud get/list`, `vikunja_task_comments`) return `description` / `comment` as Markdown.
+- Writes (`create`, `update`, `comment`) accept Markdown and convert to HTML before posting to Vikunja.
+
+**Opt out per call** with `textFormat: "html"` on `vikunja_task_crud` and `vikunja_task_comments`. With `"html"` the server is a passthrough — useful when debugging exactly what Vikunja stored.
+
+**Implementation:**
+- Conversion uses `marked` (Markdown → HTML, GFM) and `turndown` + `@joplin/turndown-plugin-gfm` (HTML → Markdown, tables and task lists).
+- Idempotent: a string already in the target format is left alone (`looksLikeHtml` gate). Double-conversion is a no-op.
+- The capability probe in `AuthManager.ensureServerCapabilities` records whether the Vikunja server supports the upstream `?format=markdown` query parameter ([chattersley/vikunja#1](https://github.com/chattersley/vikunja/pull/1)). The flag is exposed for future use; today the client-side conversion runs for every server.
+
+**Known lossy cases:**
+- TipTap mentions stored as `<span data-mention="…">@x</span>` survive the round trip but lose mention semantics.
+- Task-item IDs encoded as `<li data-id="…">` on task lists are regenerated when an agent rewrites a description (Markdown `- [x]` has no slot for them).
+
 ## Related Issues
 
 ---
 
-*Last updated: 2025-05-26 - Added filter implementation notes*
+*Last updated: 2026-05-17 - Added Markdown round-trip notes*
